@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mes Notes — Organisez, cochez, avancez.</title>
+  <meta name="description" content="Mes Notes — Organisez, cochez, avancez. PWA rapide, hors-ligne, dossiers, tags, épingles, notifications." />
+  <meta name="theme-color" content="#0a192f" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    :root{
+      --bg: #0a192f; --bg-2: #0d203e; --surface: rgba(255,255,255,.04); --border: rgba(255,255,255,.12);
+      --text: #ffffff; --muted:#cbd5e1; --accent:#1e40af; --accent-2:#0b1220; --ok:#10b981; --danger:#ef4444; --warn:#f59e0b;
+      --shadow: 0 10px 25px rgba(0,0,0,.35); --radius: 18px;
+    }
+    [data-theme="light"]{
+      --bg: #ffffff; --bg-2: #f7fafc; --surface: #ffffff; --border: #e5e7eb; --text:#0b1220; --muted:#475569; --accent:#1e40af; --accent-2:#e2e8f0;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 800px at 10% -10%, rgba(30,64,175,.20), transparent 60%),
+        radial-gradient(1000px 700px at 110% 0%, rgba(15,23,42,.25), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      transition: background .3s ease, color .3s ease;
+    }
+    header{
+      position:sticky; top:0; backdrop-filter: blur(8px);
+      background: linear-gradient(180deg, rgba(10,25,47,.90), rgba(10,25,47,.75));
+      border-bottom:1px solid var(--border); z-index:50;
+    }
+    [data-theme="light"] header{ background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.85)); }
+    .wrap{max-width:1100px; margin:0 auto; padding:16px;}
+    .brand{ display:flex; align-items:center; gap:12px; padding:6px 0;}
+    .logo{width:40px; height:40px; display:grid; place-items:center; border-radius:12px;
+      background:linear-gradient(135deg,#0a192f,#000000); box-shadow: var(--shadow)}
+    .logo svg{filter: drop-shadow(0 2px 4px rgba(0,0,0,.35));}
+    h1{font-size:22px; margin:0}
+    .slogan{color:var(--muted); font-size:13px}
+    .header-tools{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px }
+    .search{ flex:1; min-width:180px }
+    input, select, button{
+      width:100%; border-radius:12px; border:1px solid var(--border);
+      background: var(--accent-2); color:var(--text); padding:12px 14px; font-size:15px; outline:none;
+      transition: transform .15s ease, opacity .15s ease, background .3s ease, color .3s ease, border-color .3s ease;
+    }
+    [data-theme="light"] input,[data-theme="light"] select,[data-theme="light"] button{ background:#ffffff }
+    input::placeholder{color:#94a3b8}
+    button{cursor:pointer}
+    button:hover{transform: translateY(-1px)}
+    .ghost{background:transparent}
+    .primary{ border-color:#1e40af }
+    .ok{ border-color: rgba(16,185,129,.6) }
+    .danger{ border-color: rgba(239,68,68,.6) }
+    .pill{ display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; border:1px solid var(--border); background:var(--accent-2); font-size:13px; color:var(--muted) }
+    .grid{ display:grid; gap:16px }
+    @media(min-width:900px){ .grid{ grid-template-columns: 1.1fr .9fr } }
+    .card{ background: var(--surface); border:1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow) }
+    .card .inner{ padding:16px }
+    .list{ display:grid; gap:10px; margin-top:10px }
+    .item{ display:grid; gap:10px; grid-template-columns:auto 1fr auto; align-items:start; border:1px solid var(--border); border-radius:14px; padding:12px; background: rgba(255,255,255,.02); animation: pop .2s ease }
+    @keyframes pop { from { transform: scale(.98); opacity:.0 } to { transform: scale(1); opacity:1 } }
+    .check{ appearance:none; width:22px; height:22px; border-radius:6px; border:2px solid #94a3b8; display:grid; place-items:center; margin-top:2px; cursor:pointer }
+    .check:checked{ border-color:transparent; background:linear-gradient(135deg, var(--ok), #38bdf8); }
+    .title{ font-weight:600 }
+    .meta{ font-size:12px; color:var(--muted) }
+    .badges{ display:flex; gap:6px; flex-wrap:wrap }
+    .badge{ font-size:11px; padding:4px 8px; border-radius:999px; background:rgba(30,64,175,.15); border:1px solid rgba(30,64,175,.35) }
+    .priority-high{ background:rgba(239,68,68,.15); border-color: rgba(239,68,68,.45) }
+    .priority-low{ background:rgba(16,185,129,.15); border-color: rgba(16,185,129,.45) }
+    .pin{ margin-right:6px; font-size:18px; line-height:1 }
+    .actions{ display:flex; gap:8px }
+    .toolbar{ display:flex; flex-wrap:wrap; gap:8px }
+    footer{ padding:32px 0; text-align:center; color:#94a3b8; font-size:13px }
+    a{ color:#1d4ed8 }
+    .install{ position:fixed; right:16px; bottom:16px; z-index:60; }
+    .dash{ display:grid; grid-template-columns: repeat(3,1fr); gap:10px }
+    .tile{ border:1px solid var(--border); border-radius:14px; padding:12px; background:var(--surface); text-align:center }
+    .tile .k{ font-size:22px; font-weight:700 }
+    .tile .l{ font-size:12px; color:var(--muted) }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="logo">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.88L18.18 22 12 18.77 5.82 22 7 14.15l-5-4.88 6.91-1.01L12 2z" fill="white" opacity=".98"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Mes Notes</h1>
+          <div class="slogan">Organisez, cochez, avancez.</div>
+        </div>
+      </div>
+      <div class="header-tools">
+        <input id="search" class="search" placeholder="Rechercher (titre, détails, tags, dossier)">
+        <select id="folderFilter" title="Dossier">
+          <option value="">Tous les dossiers</option>
+        </select>
+        <select id="sort">
+          <option value="updated">Trier : modifié récent</option>
+          <option value="created">Trier : créé récent</option>
+          <option value="titleAZ">Trier : titre A→Z</option>
+          <option value="due">Trier : échéance</option>
+          <option value="priority">Trier : priorité</option>
+          <option value="pinned">Trier : épinglés d’abord</option>
+        </select>
+        <button id="toggleTheme" class="ghost">Mode clair/sombre</button>
+        <button id="installBtn" class="primary" style="display:none">Installer l’app</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="app">
+    <div class="grid">
+      <section class="card">
+        <div class="inner">
+          <h2 style="margin:0 0 10px 0; font-size:18px">Nouvelle note / tâche</h2>
+          <div class="toolbar" style="margin-bottom:8px">
+            <input id="newTitle" placeholder="Titre">
+            <input id="newDetails" placeholder="Détails (facultatif)">
+          </div>
+          <div class="toolbar" style="margin-bottom:8px">
+            <input id="newTags" placeholder="Tags (séparés par des virgules)">
+            <input id="newFolder" placeholder="Dossier (ex. Travail, Perso)">
+          </div>
+          <div class="toolbar" style="margin-bottom:8px">
+            <input id="newDue" type="datetime-local" title="Échéance (facultatif)">
+            <select id="newPriority" title="Priorité">
+              <option value="normal">Priorité : normale</option>
+              <option value="haute">Priorité : haute</option>
+              <option value="basse">Priorité : basse</option>
+            </select>
+            <label class="pill"><input type="checkbox" id="newPinned"> Épingler</label>
+          </div>
+          <div class="toolbar">
+            <button id="add" class="ok">Ajouter</button>
+            <button id="clearForm" class="ghost">Vider</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="inner">
+          <h2 style="margin:0 10px 10px 0; font-size:18px; display:flex; align-items:center; justify-content:space-between">
+            <span>Dashboard</span>
+            <span id="now" class="slogan"></span>
+          </h2>
+          <div class="dash">
+            <div class="tile"><div class="k" id="kOpen">0</div><div class="l">Ouvertes</div></div>
+            <div class="tile"><div class="k" id="kDone">0</div><div class="l">Terminées</div></div>
+            <div class="tile"><div class="k" id="kSoon">—</div><div class="l">Prochaine échéance</div></div>
+          </div>
+          <div class="toolbar" style="margin-top:10px">
+            <button id="exportBtn" class="ghost">Exporter (.json)</button>
+            <label for="importFile" class="pill" style="cursor:pointer">Importer (.json)</label>
+            <input id="importFile" type="file" accept="application/json" style="display:none" />
+            <button id="wipe" class="ghost danger">Tout effacer</button>
+            <label class="pill"><input type="checkbox" id="onlyOpen"> Seulement non terminées</label>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div class="inner">
+        <h2 style="margin:0 0 6px 0; font-size:18px">Mes notes</h2>
+        <div id="count" class="slogan" style="margin-bottom:8px"></div>
+        <div class="list" id="list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Fait avec ♥ — fonctionne hors-ligne. Partage, épingle, tags, dossiers et plus.
+  </footer>
+
+  <template id="itemTemplate">
+    <div class="item">
+      <input class="check" type="checkbox" />
+      <div>
+        <div class="title"></div>
+        <div class="meta"></div>
+        <div class="badges"></div>
+      </div>
+      <div class="actions">
+        <button class="ghost primary share">Partager</button>
+        <button class="ghost ok edit">Modifier</button>
+        <button class="ghost pin">📌</button>
+        <button class="ghost danger del">Suppr.</button>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    // ---------- Helpers & state ----------
+    const $ = (q, el=document) => el.querySelector(q);
+    const $$ = (q, el=document) => [...el.querySelectorAll(q)];
+    const storeKey = 'mes-notes-pro-v1';
+    const themeKey = 'mes-notes-theme';
+    const state = { items: [], query: '', sort: 'updated', onlyOpen: false, folder: '' };
+
+    const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const nowISO = () => new Date().toISOString();
+    const fmtDate = (d) => { if(!d) return '—'; try{ return new Date(d).toLocaleString(); }catch{ return d } }
+
+    function save(){ localStorage.setItem(storeKey, JSON.stringify(state.items)) }
+    function load(){ try{ state.items = JSON.parse(localStorage.getItem(storeKey) || '[]'); }catch{ state.items = [] } }
+
+    function hashColor(s){
+      let h=0; for(let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i))>>>0 }
+      const hue = h % 360; return `hsl(${hue} 70% 35% / .25)`;
+    }
+    function tagChip(tag){
+      const bg = hashColor(tag);
+      return `<span class="badge" style="background:${bg};border-color:${bg.replace('/ .25', '/ .45')}">${tag}</span>`;
+    }
+
+    function addItem(data){
+      state.items.unshift({
+        id: uid(),
+        title: data.title?.trim() || 'Sans titre',
+        details: data.details?.trim() || '',
+        tags: (data.tags || []).map(t=>t.trim()).filter(Boolean),
+        folder: data.folder?.trim() || '',
+        due: data.due || '',
+        priority: data.priority || 'normal',
+        pinned: !!data.pinned,
+        done: false,
+        createdAt: nowISO(),
+        updatedAt: nowISO(),
+      });
+      save(); render();
+    }
+
+    function updateItem(id, patch){
+      const it = state.items.find(x=>x.id===id);
+      if(!it) return;
+      Object.assign(it, patch, {updatedAt: nowISO()});
+      save(); render();
+    }
+
+    function deleteItem(id){
+      state.items = state.items.filter(x => x.id!==id);
+      save(); render();
+    }
+
+    function buildFolders(){
+      const set = new Set(state.items.map(x=>x.folder).filter(Boolean));
+      const sel = $('#folderFilter');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">Tous les dossiers</option>' + [...set].map(f=>`<option>${f}</option>`).join('');
+      if([...set].includes(current)) sel.value=current;
+    }
+
+    function applyFilters(items){
+      let out = items;
+      if(state.query){
+        const q = state.query.toLowerCase();
+        out = out.filter(it =>
+          it.title.toLowerCase().includes(q) ||
+          it.details.toLowerCase().includes(q) ||
+          (it.tags||[]).some(t => t.toLowerCase().includes(q)) ||
+          (it.folder||'').toLowerCase().includes(q)
+        );
+      }
+      if(state.folder){ out = out.filter(it => it.folder===state.folder) }
+      if(state.onlyOpen){ out = out.filter(it => !it.done) }
+
+      const by = state.sort;
+      out.sort((a,b)=>{
+        if(by==='pinned'){ return (b.pinned?1:0) - (a.pinned?1:0) || new Date(b.updatedAt)-new Date(a.updatedAt) }
+        if(by==='updated') return new Date(b.updatedAt)-new Date(a.updatedAt);
+        if(by==='created') return new Date(b.createdAt)-new Date(a.createdAt);
+        if(by==='titleAZ') return a.title.localeCompare(b.title);
+        if(by==='priority'){
+          const rank = v => ({haute:0, normal:1, basse:2}[v] ?? 1);
+          return rank(a.priority) - rank(b.priority);
+        }
+        if(by==='due'){
+          const va = a.due || '9999-12-31T23:59:59';
+          const vb = b.due || '9999-12-31T23:59:59';
+          return va.localeCompare(vb);
+        }
+        return 0;
+      });
+      // Pinned first visually as well
+      out.sort((a,b)=> (b.pinned?1:0) - (a.pinned?1:0));
+      return out;
+    }
+
+    function updateDashboard(){
+      const open = state.items.filter(x=>!x.done).length;
+      const done = state.items.filter(x=>x.done).length;
+      $('#kOpen').textContent = open;
+      $('#kDone').textContent = done;
+      const soon = [...state.items].filter(x=>x.due && !x.done).sort((a,b)=> a.due.localeCompare(b.due))[0];
+      $('#kSoon').textContent = soon ? new Date(soon.due).toLocaleString() : '—';
+      $('#now').textContent = new Date().toLocaleString();
+    }
+
+    function render(){
+      buildFolders();
+      updateDashboard();
+
+      const list = $('#list'); list.innerHTML = '';
+      const items = applyFilters(state.items);
+      $('#count').textContent = `${items.length} note(s)`;
+      const tpl = $('#itemTemplate');
+
+      items.forEach(it => {
+        const node = tpl.content.firstElementChild.cloneNode(true);
+        const $title = $('.title', node);
+        const $meta = $('.meta', node);
+        const $badges = $('.badges', node);
+        const $check = $('.check', node);
+
+        $title.innerHTML = (it.pinned ? '<span class="pin">📌</span>' : '') + it.title + (it.done ? ' (terminée)' : '');
+        $meta.textContent = [
+          it.details && `• ${it.details}`,
+          it.folder && `• Dossier : ${it.folder}`,
+          it.due && `• Échéance : ${new Date(it.due).toLocaleString()}`,
+          `• Créée : ${new Date(it.createdAt).toLocaleDateString()}`,
+          it.priority!=='normal' && `• Priorité : ${it.priority}`,
+        ].filter(Boolean).join(' ');
+
+        $badges.innerHTML = '';
+        (it.tags||[]).forEach(t => $badges.insertAdjacentHTML('beforeend', tagChip(t)));
+        if(it.priority==='haute') $badges.insertAdjacentHTML('beforeend','<span class="badge priority-high">Priorité ↑</span>');
+        if(it.priority==='basse') $badges.insertAdjacentHTML('beforeend','<span class="badge priority-low">Priorité ↓</span>');
+
+        $check.checked = it.done;
+        $check.addEventListener('change', ()=> updateItem(it.id, {done: $check.checked}));
+
+        $('.edit', node).addEventListener('click', ()=>{
+          const title = prompt('Titre :', it.title) ?? it.title;
+          const details = prompt('Détails :', it.details) ?? it.details;
+          const tags = prompt('Tags (séparés par des virgules) :', (it.tags||[]).join(', '));
+          const folder = prompt('Dossier :', it.folder) ?? it.folder;
+          const due = prompt('Échéance (AAAA-MM-JJ HH:MM) :', it.due ? new Date(it.due).toISOString().slice(0,16).replace('T',' ') : '');
+          const priority = prompt('Priorité (haute, normale, basse) :', it.priority) ?? it.priority;
+          let newDue = it.due;
+          if(due){
+            const d = new Date(due.replace(' ', 'T'));
+            if(!isNaN(d)) newDue = d.toISOString();
+          } else newDue = '';
+          updateItem(it.id, {title, details, tags: (tags||'').split(',').map(s=>s.trim()).filter(Boolean), folder, due: newDue, priority});
+        });
+
+        $('.del', node).addEventListener('click', ()=>{
+          if(confirm('Supprimer cette note ?')) deleteItem(it.id);
+        });
+
+        $('.pin', node).addEventListener('click', ()=> updateItem(it.id, {pinned: !it.pinned}));
+
+        $('.share', node).addEventListener('click', async ()=>{
+          const text = `${it.title}
+${it.details || ''}
+${(it.tags||[]).map(t=>'#'+t).join(' ')}
+${it.due? 'Échéance: '+new Date(it.due).toLocaleString():''}`.trim();
+          if(navigator.share){
+            try{ await navigator.share({ title: it.title, text }); }catch(e){}
+          } else {
+            window.location.href = `mailto:?subject=${encodeURIComponent(it.title)}&body=${encodeURIComponent(text)}`;
+          }
+        });
+
+        list.appendChild(node);
+      });
+    }
+
+    // ---------- Notifications (basic) ----------
+    async function requestNotif(){
+      if(!('Notification' in window)) return;
+      if(Notification.permission === 'default'){
+        try{ await Notification.requestPermission(); }catch{}
+      }
+    }
+
+    function scanDue(){
+      if(!('Notification' in window)) return;
+      if(Notification.permission !== 'granted') return;
+      const now = Date.now();
+      state.items.forEach(it => {
+        if(!it.due || it.done) return;
+        const d = new Date(it.due).getTime();
+        // Notify if within past minute
+        if(d <= now && d > now - 60000){
+          new Notification('Échéance — ' + it.title, { body: it.details || 'Note arrivée à échéance', icon: 'icon-192.png' });
+        }
+      });
+    }
+
+    // ---------- Theme ----------
+    function applyTheme(){
+      const t = localStorage.getItem(themeKey) || 'dark';
+      document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+    }
+    function toggleTheme(){
+      const cur = localStorage.getItem(themeKey) || 'dark';
+      const next = cur === 'light' ? 'dark' : 'light';
+      localStorage.setItem(themeKey, next);
+      applyTheme();
+    }
+
+    // ---------- Bind UI ----------
+    function bindUI(){
+      $('#add').addEventListener('click', ()=>{
+        const data = {
+          title: $('#newTitle').value,
+          details: $('#newDetails').value,
+          tags: ($('#newTags').value || '').split(',').map(s=>s.trim()).filter(Boolean),
+          folder: $('#newFolder').value,
+          due: ($('#newDue').value ? new Date($('#newDue').value).toISOString() : ''),
+          priority: $('#newPriority').value,
+          pinned: $('#newPinned').checked,
+        };
+        if(!data.title.trim()) return alert('Ajoute au moins un titre.');
+        addItem(data);
+        ['#newTitle','#newDetails','#newTags','#newFolder','#newDue'].forEach(sel => document.querySelector(sel).value='');
+        $('#newPriority').value='normal'; $('#newPinned').checked=false;
+      });
+
+      $('#clearForm').addEventListener('click', ()=>{
+        ['#newTitle','#newDetails','#newTags','#newFolder','#newDue'].forEach(sel => document.querySelector(sel).value='');
+        $('#newPriority').value='normal'; $('#newPinned').checked=false;
+      });
+
+      $('#search').addEventListener('input', (e)=>{ state.query = e.target.value; render(); });
+      $('#sort').addEventListener('change', (e)=>{ state.sort = e.target.value; render(); });
+      $('#onlyOpen').addEventListener('change', (e)=>{ state.onlyOpen = e.target.checked; render(); });
+      $('#folderFilter').addEventListener('change', (e)=>{ state.folder = e.target.value; render(); });
+
+      $('#exportBtn').addEventListener('click', ()=>{
+        const blob = new Blob([JSON.stringify(state.items, null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'mes-notes.json'; a.click(); URL.revokeObjectURL(url);
+      });
+
+      $('#importFile').addEventListener('change', (e)=>{
+        const file = e.target.files?.[0]; if(!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try{
+            const data = JSON.parse(reader.result);
+            if(Array.isArray(data)){ state.items = data; save(); render(); }
+            else alert('Fichier non valide.');
+          }catch{ alert('Erreur de lecture du fichier.'); }
+        };
+        reader.readAsText(file);
+      });
+
+      $('#wipe').addEventListener('click', ()=>{
+        if(confirm('Tout supprimer ?')){ state.items = []; save(); render(); }
+      });
+
+      // Install prompt
+      let deferredPrompt;
+      window.addEventListener('beforeinstallprompt', (e)=>{
+        e.preventDefault();
+        deferredPrompt = e;
+        const btn = $('#installBtn');
+        btn.style.display = 'block';
+        btn.addEventListener('click', async ()=>{
+          btn.style.display = 'none';
+          if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
+        }, { once:true });
+      });
+
+      // Theme toggle
+      $('#toggleTheme').addEventListener('click', toggleTheme);
+    }
+
+    // ---------- Init ----------
+    applyTheme();
+    load();
+    bindUI();
+    render();
+    requestNotif();
+    setInterval(()=>{ $('#now').textContent = new Date().toLocaleString(); scanDue(); }, 30000);
+
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', ()=>{
+        navigator.serviceWorker.register('./sw.js').catch(console.error);
+      });
+    }
+  </script>
+</body>
+</html>
